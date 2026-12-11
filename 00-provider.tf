@@ -17,7 +17,7 @@ terraform {
   # Remote state in S3 (encrypted, with S3-native state locking).
   backend "s3" {
     # FIXED: Replace with YOUR bucket name and YOUR region
-    bucket = "eks-capstone-state-ebenland-2026"
+    bucket       = "eks-capstone-state-ebenland-2026"
     key          = "eks/terraform.tfstate"
     region       = "us-east-2"
     encrypt      = true
