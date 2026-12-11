@@ -27,8 +27,7 @@ resource "aws_iam_role_policy_attachment" "eks_ecr_read_only" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
 }
 
-# ADDED: SSM Session Manager access (INF-014)
-# Since we deleted the key pair, this is the ONLY way to access nodes for debugging.
+# SSM Session Manager access (for debugging without SSH)
 resource "aws_iam_role_policy_attachment" "eks_ssm_managed" {
   role       = aws_iam_role.eks_node_role.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
@@ -39,17 +38,10 @@ resource "aws_eks_node_group" "node_group" {
   node_group_name = "${var.cluster_name}-nodes"
   node_role_arn   = aws_iam_role.eks_node_role.arn
 
-  # Worker nodes run in the private subnets and reach the internet via the NAT gateway
   subnet_ids = [
     aws_subnet.private_subnet_01.id,
     aws_subnet.private_subnet_02.id,
   ]
-
-  # FIXED: Attach our hardened worker SG (INF-015)
-  # Without this, nodes use the default EKS SG, and 07-security.tf is useless.
-  vpc_config {
-    security_group_ids = [aws_security_group.worker_nodes.id]
-  }
 
   instance_types = var.node_instance_types
   capacity_type  = var.node_capacity_type
@@ -73,7 +65,7 @@ resource "aws_eks_node_group" "node_group" {
     aws_iam_role_policy_attachment.eks_worker_node_policy,
     aws_iam_role_policy_attachment.eks_cni_policy,
     aws_iam_role_policy_attachment.eks_ecr_read_only,
-    aws_iam_role_policy_attachment.eks_ssm_managed, # NEW: Wait for SSM policy
+    aws_iam_role_policy_attachment.eks_ssm_managed,
     aws_route_table_association.private_assocate_01,
     aws_route_table_association.private_assocate_02,
   ]
