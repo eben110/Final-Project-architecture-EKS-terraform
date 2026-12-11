@@ -44,7 +44,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: terraform init
-        run: terraform init
+        run: terraform init -upgrade
       - name: terraform fmt
         run: terraform fmt -check -recursive
       - name: terraform validate
@@ -68,7 +68,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: terraform init
-        run: terraform init
+        run: terraform init -upgrade
       - name: terraform plan
         run: terraform plan -out=tfplan
       - name: terraform apply
@@ -91,6 +91,6 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: terraform init
-        run: terraform init
+        run: terraform init -upgrade
       - name: terraform destroy
         run: terraform destroy -auto-approve
