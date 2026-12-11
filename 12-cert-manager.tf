@@ -7,6 +7,11 @@ resource "helm_release" "cert_manager" {
   namespace        = "cert-manager"
   create_namespace = true
 
+  # ADDED: Forces Terraform to wait until cert-manager pods are healthy
+  wait    = true
+  atomic  = true
+  timeout = 600
+
   values = [yamlencode({
     crds = {
       enabled = true
@@ -17,12 +22,16 @@ resource "helm_release" "cert_manager" {
 }
 
 # Let's Encrypt ClusterIssuer, installed from the local chart in
-# charts/cluster-issuer (a plain kubernetes_manifest would fail at plan time
-# on a fresh cluster because the ClusterIssuer CRD doesn't exist yet)
+# charts/cluster-issuer
 resource "helm_release" "cluster_issuer" {
   name      = "cluster-issuer"
   chart     = "${path.module}/charts/cluster-issuer"
   namespace = helm_release.cert_manager.namespace
+
+  # ADDED: Same here, wait for the issuer to be ready
+  wait    = true
+  atomic  = true
+  timeout = 300
 
   values = [yamlencode(merge(
     {
@@ -33,6 +42,5 @@ resource "helm_release" "cluster_issuer" {
     var.letsencrypt_email == "" ? {} : { email = var.letsencrypt_email },
   ))]
 
-  # cert-manager's webhook must be running before the ClusterIssuer is created
   depends_on = [helm_release.cert_manager]
 }

@@ -8,6 +8,11 @@ resource "helm_release" "argocd" {
   namespace        = "argocd"
   create_namespace = true
 
+  # ADDED: Wait for Argo CD to be fully running before moving on
+  wait    = true
+  atomic  = true
+  timeout = 600
+
   values = [yamlencode({
     global = {
       domain = var.argocd_hostname

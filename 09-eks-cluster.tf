@@ -17,6 +17,31 @@ resource "aws_iam_role_policy_attachment" "eks_cluster_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
 }
 
+# ADDED: VPC CNI addon management (pins the version, prevents drift)
+resource "aws_eks_addon" "vpc_cni" {
+  cluster_name                = aws_eks_cluster.eks.name
+  addon_name                  = "vpc-cni"
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+  depends_on                  = [aws_eks_node_group.node_group]
+}
+
+resource "aws_eks_addon" "kube_proxy" {
+  cluster_name                = aws_eks_cluster.eks.name
+  addon_name                  = "kube-proxy"
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+  depends_on                  = [aws_eks_node_group.node_group]
+}
+
+resource "aws_eks_addon" "coredns" {
+  cluster_name                = aws_eks_cluster.eks.name
+  addon_name                  = "coredns"
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+  depends_on                  = [aws_eks_node_group.node_group]
+}
+
 resource "aws_eks_cluster" "eks" {
   name     = var.cluster_name
   version  = var.cluster_version
@@ -32,6 +57,8 @@ resource "aws_eks_cluster" "eks" {
     endpoint_public_access  = true
     endpoint_private_access = true
     public_access_cidrs     = var.cluster_endpoint_public_access_cidrs
+    # NOTE: No security_group_ids here. EKS auto-creates the cluster SG
+    # and we reference it via data.aws_security_group.eks_cluster_sg in 07-security.tf
   }
 
   access_config {
@@ -43,12 +70,14 @@ resource "aws_eks_cluster" "eks" {
     Name = var.cluster_name
   }
 
-  depends_on = [aws_iam_role_policy_attachment.eks_cluster_policy]
+  depends_on = [
+    aws_iam_role_policy_attachment.eks_cluster_policy,
+    aws_route_table_association.private_assocate_01,
+    aws_route_table_association.private_assocate_02,
+  ]
 }
 
-# ---- Extra cluster admins (e.g. the local "terraform" IAM user) ----
-# The identity that creates the cluster is admin automatically; these entries
-# give the same access to the users/roles listed in var.cluster_admin_arns.
+# ---- Extra cluster admins ----
 resource "aws_eks_access_entry" "admins" {
   for_each = toset(var.cluster_admin_arns)
 

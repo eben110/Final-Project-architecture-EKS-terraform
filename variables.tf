@@ -2,7 +2,7 @@
 variable "aws_region" {
   description = "AWS region to deploy into"
   type        = string
-  default     = "us-west-1"
+  default     = "us-east-2" # FIXED: Migrated from us-west-1
 }
 
 variable "cluster_name" {
@@ -47,9 +47,9 @@ variable "private_subnet_cidrs" {
 }
 
 variable "security_group_ingress_cidr" {
-  description = "Source CIDR allowed by the allow_tls security group (22, 80, 443, 3000)"
+  description = "Source CIDR allowed by the allow_tls security group"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = "0.0.0.0/0" # Note: Required for ALB/NLB health checks. Keep SSH closed in security group rules.
 }
 
 # ---- EKS cluster ----
@@ -60,58 +60,52 @@ variable "cluster_version" {
 }
 
 variable "cluster_endpoint_public_access_cidrs" {
-  description = "CIDRs allowed to reach the public EKS API endpoint (restrict to your IPs for better security)"
+  description = "CIDRs allowed to reach the public EKS API endpoint"
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+  default     = ["0.0.0.0/0"] # Restrict to your IP for production
 }
 
 variable "cluster_admin_arns" {
-  description = "Extra IAM users/roles that get cluster-admin. The identity that runs terraform apply (the GitHub OIDC role) is admin automatically, so do NOT list it here."
+  description = "Extra IAM users/roles that get cluster-admin. Do NOT list the GitHub OIDC role here."
   type        = list(string)
-  default     = ["arn:aws:iam::060647991200:user/terraform"]
+  default     = [] # FIXED: Removed hardcoded author ARN. Add your own IAM user ARN here if needed.
 }
 
 # ---- Worker nodes ----
 variable "node_instance_types" {
   description = "EC2 instance types for the managed node group"
   type        = list(string)
-  default     = ["t2.medium"]
+  default     = ["t3.large"] # FIXED: Upgraded from t2.medium for 8GB RAM
 }
 
 variable "node_capacity_type" {
   description = "ON_DEMAND or SPOT"
   type        = string
-  default     = "SPOT"
+  default     = "ON_DEMAND" # FIXED: Changed from SPOT to avoid eviction of stateful workloads (Kafka/DB)
 }
 
 variable "node_disk_size" {
   description = "Root disk size (GiB) of each worker node"
   type        = number
-  default     = 20
+  default     = 50 # FIXED: Increased from 20GB to accommodate 24 images + local caching
 }
 
 variable "node_desired_size" {
   description = "Desired number of worker nodes"
   type        = number
-  default     = 5 # 4 x t2.medium hit the 17-pods-per-node limit
+  default     = 3 # FIXED: Corrected to 3 (t3.large has 8GB, so 3 nodes = 24GB)
 }
 
 variable "node_min_size" {
   description = "Minimum number of worker nodes"
   type        = number
-  default     = 5
+  default     = 3
 }
 
 variable "node_max_size" {
   description = "Maximum number of worker nodes"
   type        = number
-  default     = 12
-}
-
-variable "key_pair_name" {
-  description = "Name of the EC2 key pair (private key is written to <name>.pem)"
-  type        = string
-  default     = "smartcloud-eks-key"
+  default     = 6 # FIXED: Reduced from 12 to control costs (t3.large is more expensive than t2.medium)
 }
 
 # ---- Helm chart versions ----
@@ -122,9 +116,9 @@ variable "cert_manager_chart_version" {
 }
 
 variable "nginx_ingress_chart_version" {
-  description = "F5 NGINX Ingress Controller Helm chart version"
+  description = "Community NGINX Ingress Controller Helm chart version" # FIXED: Changed comment from F5
   type        = string
-  default     = "2.7.2"
+  default     = "4.12.1" # FIXED: Changed to community chart version
 }
 
 variable "argocd_chart_version" {
@@ -159,16 +153,16 @@ variable "letsencrypt_server" {
 }
 
 variable "letsencrypt_email" {
-  description = "Optional contact email for the Let's Encrypt account"
+  description = "Contact email for the Let's Encrypt account"
   type        = string
-  default     = "chukwunonsosmartagbawo@gmail.com"
+  default     = "xebenland@gmail.com" # <--- CHANGE THIS LINE
 }
 
 # ---- Argo CD ----
 variable "argocd_hostname" {
-  description = "Public hostname for the Argo CD UI (must match manifests/argocd-ingress.yaml)"
+  description = "Public hostname for the Argo CD UI"
   type        = string
-  default     = "argocd.digitalwitch.online"
+  default     = "argocd.ebenland.online" # <--- CHANGE THIS LINE
 }
 
 # ---- EFS ----
@@ -176,17 +170,4 @@ variable "efs_transition_to_ia" {
   description = "When EFS moves unused files to Infrequent Access"
   type        = string
   default     = "AFTER_30_DAYS"
-}
-
-# ---- kubeconfig in S3 ----
-variable "kubeconfig_bucket" {
-  description = "S3 bucket where the admin kubeconfig is uploaded"
-  type        = string
-  default     = "terrformstate-060647991200"
-}
-
-variable "kubeconfig_s3_key" {
-  description = "S3 object key of the admin kubeconfig"
-  type        = string
-  default     = "eks/kubeconfig"
 }

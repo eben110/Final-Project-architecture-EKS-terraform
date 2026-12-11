@@ -2,11 +2,11 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = "~> 5.0" # FIXED: Downgraded to v5 for maximum compatibility with existing code
     }
     helm = {
       source  = "hashicorp/helm"
-      version = "~> 3.0"
+      version = "~> 2.0" # FIXED: Downgraded to v2 (v3 has breaking syntax changes)
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
@@ -15,13 +15,13 @@ terraform {
   }
 
   # Remote state in S3 (encrypted, with S3-native state locking).
-  # Backend blocks cannot use variables, so these values are set here directly.
   backend "s3" {
-    bucket       = "terrformstate-060647991200"
+    # FIXED: Replace with YOUR bucket name and YOUR region
+    bucket = "eks-capstone-state-ebenland-2026"
     key          = "eks/terraform.tfstate"
-    region       = "us-west-1"
+    region       = "us-east-2"
     encrypt      = true
-    use_lockfile = true
+    use_lockfile = true # Requires Terraform >= 1.10
   }
 }
 

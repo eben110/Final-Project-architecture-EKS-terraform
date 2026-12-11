@@ -1,9 +1,9 @@
-# F5 NGINX Ingress Controller, exposed through an AWS Network Load Balancer
+# Community NGINX Ingress Controller, exposed through an AWS Network Load Balancer
 resource "helm_release" "nginx_ingress" {
-  name             = "nginx-ingress"
-  repository       = "oci://ghcr.io/nginx/charts"
-  chart            = "nginx-ingress"
-  version          = var.nginx_ingress_chart_version
+  name             = "ingress-nginx"
+  repository       = "https://kubernetes.github.io/ingress-nginx"
+  chart            = "ingress-nginx"
+  version          = var.nginx_ingress_chart_version # Make sure your variables.tf has 4.12.1
   namespace        = "nginx-ingress"
   create_namespace = true
 
@@ -11,20 +11,21 @@ resource "helm_release" "nginx_ingress" {
     controller = {
       replicaCount = var.nginx_ingress_replicas
 
-      ingressClass = {
-        name                = var.ingress_class_name
-        create              = true
-        setAsDefaultIngress = true
+      # Community ingress uses "ingressClassResource", not "ingressClass"
+      ingressClassResource = {
+        name    = var.ingress_class_name
+        enabled = true
+        default = true
       }
-
-      # Lets cert-manager issue certificates for VirtualServer resources too
-      enableCertManager = true
 
       service = {
         type                  = "LoadBalancer"
         externalTrafficPolicy = "Local"
         annotations = {
-          "service.beta.kubernetes.io/aws-load-balancer-type" = "nlb"
+          # Modern AWS Load Balancer Controller annotations for NLB
+          "service.beta.kubernetes.io/aws-load-balancer-type"            = "external"
+          "service.beta.kubernetes.io/aws-load-balancer-nlb-target-type" = "ip"
+          "service.beta.kubernetes.io/aws-load-balancer-scheme"          = "internet-facing"
         }
       }
     }
@@ -39,7 +40,7 @@ resource "helm_release" "nginx_ingress" {
 # AWS load balancer created for the NGINX ingress controller
 data "kubernetes_service_v1" "nginx_ingress" {
   metadata {
-    name      = "nginx-ingress-controller"
+    name      = "ingress-nginx-controller" # FIXED: Community chart names it "ingress-nginx-controller"
     namespace = helm_release.nginx_ingress.namespace
   }
 }
