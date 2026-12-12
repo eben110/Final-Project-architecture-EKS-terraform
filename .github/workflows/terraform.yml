@@ -53,6 +53,13 @@ jobs:
         run: terraform plan -out=tfplan
       - name: terraform apply
         run: terraform apply -auto-approve tfplan
+        
+      # --- NEW STEPS ADDED BELOW ---
+      - name: Update Kubeconfig
+        run: aws eks update-kubeconfig --name smartcloud-eks --region ${{ env.AWS_REGION }}
+
+      - name: Deploy Application Manifests
+        run: kubectl apply -f k8s/
 
   destroy:
     name: terraform destroy
