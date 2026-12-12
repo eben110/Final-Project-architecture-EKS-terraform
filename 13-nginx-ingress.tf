@@ -1,18 +1,24 @@
-# Community NGINX Ingress Controller, exposed through an AWS Network Load Balancer
+# Community NGINX Ingress Controller, exposed through an AWS load balancer.
+#
+# NOTE: the three "aws-load-balancer-*" annotations were removed on purpose.
+# They told Kubernetes that the AWS Load Balancer Controller would build the
+# load balancer, but that controller is not installed in this project, so the
+# Service never received an address and the Helm install timed out.
+# With plain type = "LoadBalancer", Kubernetes asks AWS for the load balancer
+# itself. This is what worked in the manual install.
 resource "helm_release" "nginx_ingress" {
   name             = "ingress-nginx"
   repository       = "https://kubernetes.github.io/ingress-nginx"
   chart            = "ingress-nginx"
-  version          = var.nginx_ingress_chart_version # Make sure your variables.tf has 4.12.1
-  namespace        = "ingress-nginx"                 # FIXED: Matches our manual install
+  version          = var.nginx_ingress_chart_version
+  namespace        = "ingress-nginx"
   create_namespace = true
-  timeout          = 600 # FIXED: Increased from 300 to 600 seconds
+  timeout          = 600
 
   values = [yamlencode({
     controller = {
       replicaCount = var.nginx_ingress_replicas
 
-      # Community ingress uses "ingressClassResource", not "ingressClass"
       ingressClassResource = {
         name    = var.ingress_class_name
         enabled = true
@@ -20,14 +26,7 @@ resource "helm_release" "nginx_ingress" {
       }
 
       service = {
-        type                  = "LoadBalancer"
-        externalTrafficPolicy = "Local"
-        annotations = {
-          # Modern AWS Load Balancer Controller annotations for NLB
-          "service.beta.kubernetes.io/aws-load-balancer-type"            = "external"
-          "service.beta.kubernetes.io/aws-load-balancer-nlb-target-type" = "ip"
-          "service.beta.kubernetes.io/aws-load-balancer-scheme"          = "internet-facing"
-        }
+        type = "LoadBalancer"
       }
     }
   })]
@@ -36,17 +35,13 @@ resource "helm_release" "nginx_ingress" {
     aws_eks_node_group.node_group,
     helm_release.cert_manager,
   ]
-
-  # FIXED: Prevents Terraform from trying to "fix" the failed status from the previous run
-  lifecycle {
-    ignore_changes = [status]
-  }
 }
 
-# AWS load balancer created for the NGINX ingress controller
+# AWS load balancer created for the NGINX ingress controller.
+# The community chart names the Service "<release name>-controller".
 data "kubernetes_service_v1" "nginx_ingress" {
   metadata {
-    name      = "ingress-nginx-controller" # FIXED: Community chart names it "ingress-nginx-controller"
+    name      = "ingress-nginx-controller"
     namespace = helm_release.nginx_ingress.namespace
   }
 }
