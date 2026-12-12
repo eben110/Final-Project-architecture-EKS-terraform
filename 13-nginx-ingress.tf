@@ -6,7 +6,7 @@ resource "helm_release" "nginx_ingress" {
   version          = var.nginx_ingress_chart_version # Make sure your variables.tf has 4.12.1
   namespace        = "ingress-nginx"                 # FIXED: Matches our manual install
   create_namespace = true
-  timeout          = 600                             # FIXED: Increased from 300 to 600 seconds
+  timeout          = 600 # FIXED: Increased from 300 to 600 seconds
 
   values = [yamlencode({
     controller = {
