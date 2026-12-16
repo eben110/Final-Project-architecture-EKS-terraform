@@ -11,6 +11,12 @@ variable "cluster_name" {
   default     = "smartcloud-eks"
 }
 
+variable "cluster_issuer_name" {
+  description = "Name of the cert-manager ClusterIssuer (used in Ingress annotations)"
+  type        = string
+  default     = "letsencrypt-prod-mergeable"
+}
+
 # ---- Networking ----
 variable "vpc_name" {
   description = "Name tag of the VPC"
@@ -140,11 +146,7 @@ variable "ingress_class_name" {
   default     = "nginx"
 }
 
-variable "cluster_issuer_name" {
-  description = "Name of the cert-manager ClusterIssuer (used in Ingress annotations)"
-  type        = string
-  default     = "letsencrypt-prod"
-}
+
 
 variable "letsencrypt_server" {
   description = "ACME server URL (production; use the staging URL for testing)"
