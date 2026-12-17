@@ -18,6 +18,9 @@ resource "helm_release" "nginx_ingress" {
   values = [yamlencode({
     controller = {
       replicaCount = var.nginx_ingress_replicas
+      config = {
+        "strict-validate-path-type" = "false"
+      }
 
       ingressClassResource = {
         name    = var.ingress_class_name
